@@ -1,0 +1,35 @@
+#!/bin/zsh
+set -euo pipefail
+
+cache_root="${TMPDIR%/}/timing-swift-cache"
+clang_cache="$cache_root/clang"
+swift_cache="$cache_root/swift"
+package_cache="$cache_root/package-cache"
+package_config="$cache_root/package-config"
+package_security="$cache_root/package-security"
+
+mkdir -p \
+  "$clang_cache" \
+  "$swift_cache" \
+  "$package_cache" \
+  "$package_config" \
+  "$package_security"
+
+if [[ $# -gt 0 && "$1" == (build|run|test|package) ]]; then
+  package_command="$1"
+  shift
+  exec env \
+    CLANG_MODULE_CACHE_PATH="$clang_cache" \
+    SWIFT_MODULECACHE_PATH="$swift_cache" \
+    xcrun swift "$package_command" \
+      --disable-sandbox \
+      --cache-path "$package_cache" \
+      --config-path "$package_config" \
+      --security-path "$package_security" \
+      "$@"
+fi
+
+exec env \
+  CLANG_MODULE_CACHE_PATH="$clang_cache" \
+  SWIFT_MODULECACHE_PATH="$swift_cache" \
+  xcrun swift "$@"
